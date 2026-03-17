@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
+    </Filter>
+    <Filter Include="Documentation">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    </Filter>
+    <Filter Include="Source Files\Core">
+      <UniqueIdentifier>{8a9f3e21-4d5c-4b6a-9e8f-1a2b3c4d5e6f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Systems">
+      <UniqueIdentifier>{9b8e2d31-5e6d-4c7b-af9g-2b3c4d5e6f7g}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Hardware">
+      <UniqueIdentifier>{ac9f3e42-6f7e-4d8c-bg0h-3c4d5e6f7g8h}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Sensors">
+      <UniqueIdentifier>{bd0g4f53-7g8f-5e9d-ch1i-4d5e6f7g8h9i}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Controllers">
+      <UniqueIdentifier>{ce1h5g64-8h9g-6f0e-di2j-5e6f7g8h9i0j}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Navigation">
+      <UniqueIdentifier>{df2i6h75-9i0h-7g1f-ej3k-6f7g8h9i0j1k}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Mission">
+      <UniqueIdentifier>{eg3j7i86-0j1i-8h2g-fk4l-7g8h9i0j1k2l}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\GUI">
+      <UniqueIdentifier>{fh4k8j97-1k2j-9i3h-gl5m-8h9i0j1k2l3m}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Utils">
+      <UniqueIdentifier>{gi5l9k08-2l3k-0j4i-hm6n-9i0j1k2l3m4n}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Core">
+      <UniqueIdentifier>{hj6m0l19-3m4l-1k5j-in7o-0j1k2l3m4n5o}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Systems">
+      <UniqueIdentifier>{ik7n1m20-4n5m-2l6k-jo8p-1k2l3m4n5o6p}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Hardware">
+      <UniqueIdentifier>{jl8o2n31-5o6n-3m7l-kp9q-2l3m4n5o6p7q}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Sensors">
+      <UniqueIdentifier>{km9p3o42-6p7o-4n8m-lq0r-3m4n5o6p7q8r}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Controllers">
+      <UniqueIdentifier>{ln0q4p53-7q8p-5o9n-mr1s-4n5o6p7q8r9s}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Navigation">
+      <UniqueIdentifier>{mo1r5q64-8r9q-6p0o-ns2t-5o6p7q8r9s0t}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Mission">
+      <UniqueIdentifier>{np2s6r75-9s0r-7q1p-ot3u-6p7q8r9s0t1u}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\GUI">
+      <UniqueIdentifier>{oq3t7s86-0t1s-8r2q-pu4v-7q8r9s0t1u2v}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Utils">
+      <UniqueIdentifier>{pr4u8t97-1u2t-9s3r-qv5w-8r9s0t1u2v3w}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="main.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Core\Robot.cpp">
+      <Filter>Source Files\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Systems\BatterySystem.cpp">
+      <Filter>Source Files\Systems</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Systems\MotionSystem.cpp">
+      <Filter>Source Files\Systems</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Hardware\Wheel.cpp">
+      <Filter>Source Files\Hardware</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Sensors\IMUSensor.cpp">
+      <Filter>Source Files\Sensors</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Sensors\GPSSensor.cpp">
+      <Filter>Source Files\Sensors</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Sensors\LIDARSensor.cpp">
+      <Filter>Source Files\Sensors</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Controllers\PIDController.cpp">
+      <Filter>Source Files\Controllers</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Navigation\PathPlanner.cpp">
+      <Filter>Source Files\Navigation</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Mission\MissionController.cpp">
+      <Filter>Source Files\Mission</Filter>
+    </ClCompile>
+    <ClCompile Include="src\GUI\Dashboard.cpp">
+      <Filter>Source Files\GUI</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Utils\Logger.cpp">
+      <Filter>Source Files\Utils</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Utils\PerformanceMonitor.cpp">
+      <Filter>Source Files\Utils</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\Core\Robot.hpp">
+      <Filter>Header Files\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Systems\BatterySystem.hpp">
+      <Filter>Header Files\Systems</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Systems\MotionSystem.hpp">
+      <Filter>Header Files\Systems</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Systems\RobotSpecs.hpp">
+      <Filter>Header Files\Systems</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Systems\VisionSystem.hpp">
+      <Filter>Header Files\Systems</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Hardware\wheel.hpp">
+      <Filter>Header Files\Hardware</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Sensors\IMUSensor.hpp">
+      <Filter>Header Files\Sensors</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Sensors\GPSSensor.hpp">
+      <Filter>Header Files\Sensors</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Sensors\LIDARSensor.hpp">
+      <Filter>Header Files\Sensors</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Controllers\PIDController.hpp">
+      <Filter>Header Files\Controllers</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Navigation\PathPlanner.hpp">
+      <Filter>Header Files\Navigation</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Mission\MissionController.hpp">
+      <Filter>Header Files\Mission</Filter>
+    </ClInclude>
+    <ClInclude Include="src\GUI\Dashboard.hpp">
+      <Filter>Header Files\GUI</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Utils\Logger.hpp">
+      <Filter>Header Files\Utils</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Utils\PerformanceMonitor.hpp">
+      <Filter>Header Files\Utils</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="README.md">
+      <Filter>Documentation</Filter>
+    </None>
+    <None Include="QUICKSTART.md">
+      <Filter>Documentation</Filter>
+    </None>
+    <None Include="ENHANCEMENTS.md">
+      <Filter>Documentation</Filter>
+    </None>
+    <None Include="BUILD_GUIDE.md">
+      <Filter>Documentation</Filter>
+    </None>
+    <None Include="START_HERE.txt">
+      <Filter>Documentation</Filter>
+    </None>
+    <None Include="build.bat">
+      <Filter>Documentation</Filter>
+    </None>
+    <None Include="build.sh">
+      <Filter>Documentation</Filter>
+    </None>
+    <None Include="CMakeLists.txt">
+      <Filter>Documentation</Filter>
+    </None>
+    <None Include="Makefile">
+      <Filter>Documentation</Filter>
+    </None>
+  </ItemGroup>
+</Project>

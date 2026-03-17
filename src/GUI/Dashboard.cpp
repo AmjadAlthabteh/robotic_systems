@@ -1,0 +1,280 @@
+#include "Dashboard.hpp"
+#include <iostream>
+#include <algorithm>
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
+Dashboard::Dashboard(int w, int h) : width(w), height(h), colorEnabled(true) {
+    data.batteryLevel = 0.0;
+    data.batteryPercentage = 100.0;
+    data.currentSpeed = 0.0;
+    data.targetSpeed = 0.0;
+    data.positionX = 0.0;
+    data.positionY = 0.0;
+    data.heading = 0.0;
+    data.obstaclesDetected = 0;
+    data.frameCount = 0;
+    data.avgProcessingTime = 0.0;
+    data.temperature = 25.0;
+    data.voltage = 12.0;
+    data.systemStatus = "INITIALIZING";
+    data.missionStatus = "STANDBY";
+
+#ifdef _WIN32
+    // Enable ANSI escape codes on Windows
+    HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+    DWORD dwMode = 0;
+    GetConsoleMode(hOut, &dwMode);
+    dwMode |= ENABLE_VIRTUAL_TERMINAL_PROCESSING;
+    SetConsoleMode(hOut, dwMode);
+#endif
+}
+
+void Dashboard::updateTelemetry(const TelemetryData& newData) {
+    data = newData;
+}
+
+void Dashboard::updateBattery(double level, double percentage) {
+    data.batteryLevel = level;
+    data.batteryPercentage = percentage;
+}
+
+void Dashboard::updateSpeed(double current, double target) {
+    data.currentSpeed = current;
+    data.targetSpeed = target;
+}
+
+void Dashboard::updatePosition(double x, double y, double heading) {
+    data.positionX = x;
+    data.positionY = y;
+    data.heading = heading;
+}
+
+void Dashboard::updateObstacles(int count) {
+    data.obstaclesDetected = count;
+}
+
+void Dashboard::updateSystemStatus(const std::string& status) {
+    data.systemStatus = status;
+}
+
+void Dashboard::updateMissionStatus(const std::string& status) {
+    data.missionStatus = status;
+}
+
+void Dashboard::updateTemperature(double temp) {
+    data.temperature = temp;
+}
+
+void Dashboard::updateVoltage(double volt) {
+    data.voltage = volt;
+}
+
+void Dashboard::addSensorReading(const std::string& reading) {
+    data.sensorReadings.push_back(reading);
+    if (data.sensorReadings.size() > 5) {
+        data.sensorReadings.erase(data.sensorReadings.begin());
+    }
+}
+
+void Dashboard::addPerformanceMetric(const std::string& name, double value) {
+    data.performanceMetrics[name] = value;
+}
+
+void Dashboard::clear() const {
+#ifdef _WIN32
+    system("cls");
+#else
+    system("clear");
+#endif
+}
+
+std::string Dashboard::createProgressBar(double percentage, int barWidth, char fillChar, char emptyChar) const {
+    int filled = static_cast<int>((percentage / 100.0) * barWidth);
+    filled = (std::max)(0, (std::min)(barWidth, filled));
+
+    std::string bar = "[";
+    for (int i = 0; i < barWidth; ++i) {
+        if (i < filled) {
+            bar += fillChar;
+        } else {
+            bar += emptyChar;
+        }
+    }
+    bar += "]";
+    return bar;
+}
+
+std::string Dashboard::createBox(const std::string& title, const std::vector<std::string>& content, int boxWidth) const {
+    std::stringstream ss;
+
+    // Top border
+    ss << "╔";
+    for (int i = 0; i < boxWidth - 2; ++i) ss << "═";
+    ss << "╗\n";
+
+    // Title
+    if (!title.empty()) {
+        ss << "║ " << std::left << std::setw(boxWidth - 4) << title << " ║\n";
+        ss << "╠";
+        for (int i = 0; i < boxWidth - 2; ++i) ss << "═";
+        ss << "╣\n";
+    }
+
+    // Content
+    for (const auto& line : content) {
+        ss << "║ " << std::left << std::setw(boxWidth - 4) << line << " ║\n";
+    }
+
+    // Bottom border
+    ss << "╚";
+    for (int i = 0; i < boxWidth - 2; ++i) ss << "═";
+    ss << "╝\n";
+
+    return ss.str();
+}
+
+std::string Dashboard::getColorCode(const std::string& colorName) const {
+    if (!colorEnabled) return "";
+
+    if (colorName == "red") return "\033[31m";
+    if (colorName == "green") return "\033[32m";
+    if (colorName == "yellow") return "\033[33m";
+    if (colorName == "blue") return "\033[34m";
+    if (colorName == "magenta") return "\033[35m";
+    if (colorName == "cyan") return "\033[36m";
+    if (colorName == "white") return "\033[37m";
+    if (colorName == "bright_green") return "\033[92m";
+    if (colorName == "bright_yellow") return "\033[93m";
+    if (colorName == "bright_blue") return "\033[94m";
+    if (colorName == "bright_cyan") return "\033[96m";
+    return "";
+}
+
+std::string Dashboard::resetColor() const {
+    return colorEnabled ? "\033[0m" : "";
+}
+
+void Dashboard::render() const {
+    clear();
+    renderHeader();
+    renderBatteryBar();
+    renderSpeedometer();
+    renderMap();
+    renderTelemetry();
+    renderSensorData();
+    renderPerformanceMetrics();
+    renderFooter();
+    std::cout << std::flush;
+}
+
+void Dashboard::renderHeader() const {
+    std::cout << getColorCode("bright_cyan");
+    std::cout << "╔";
+    for (int i = 0; i < width - 2; ++i) std::cout << "═";
+    std::cout << "╗\n";
+
+    std::string title = "🤖 ADVANCED ROBOTICS CONTROL SYSTEM v2.0";
+    int padding = (width - title.length() - 2) / 2;
+    std::cout << "║";
+    for (int i = 0; i < padding; ++i) std::cout << " ";
+    std::cout << title;
+    for (int i = 0; i < width - padding - title.length() - 2; ++i) std::cout << " ";
+    std::cout << "║\n";
+
+    std::cout << "╚";
+    for (int i = 0; i < width - 2; ++i) std::cout << "═";
+    std::cout << "╝\n";
+    std::cout << resetColor();
+    std::cout << "\n";
+}
+
+void Dashboard::renderBatteryBar() const {
+    std::cout << getColorCode("bright_yellow") << "POWER MANAGEMENT:" << resetColor() << "\n";
+
+    std::string batteryColor;
+    if (data.batteryPercentage > 50) batteryColor = "green";
+    else if (data.batteryPercentage > 20) batteryColor = "yellow";
+    else batteryColor = "red";
+
+    std::cout << "  Battery: " << getColorCode(batteryColor)
+              << createProgressBar(data.batteryPercentage, 50, '#', '-')
+              << " " << std::fixed << std::setprecision(1) << data.batteryPercentage << "% "
+              << "(" << data.batteryLevel << " kWh)" << resetColor() << "\n";
+
+    std::cout << "  Voltage: " << getColorCode("cyan") << data.voltage << "V" << resetColor()
+              << "  Temperature: " << getColorCode("cyan") << data.temperature << "°C" << resetColor() << "\n\n";
+}
+
+void Dashboard::renderSpeedometer() const {
+    std::cout << getColorCode("bright_yellow") << "MOTION CONTROL:" << resetColor() << "\n";
+
+    std::cout << "  Current Speed: " << getColorCode("green") << std::fixed << std::setprecision(2)
+              << data.currentSpeed << " m/s" << resetColor() << "\n";
+    std::cout << "  Target Speed:  " << getColorCode("cyan") << std::fixed << std::setprecision(2)
+              << data.targetSpeed << " m/s" << resetColor() << "\n";
+
+    double speedPercentage = (data.currentSpeed / 2.0) * 100.0;
+    std::cout << "  Speed Bar: " << createProgressBar(speedPercentage, 50, '>', '-') << "\n\n";
+}
+
+void Dashboard::renderMap() const {
+    std::cout << getColorCode("bright_yellow") << "NAVIGATION:" << resetColor() << "\n";
+
+    std::cout << "  Position: (" << getColorCode("cyan") << std::fixed << std::setprecision(2)
+              << data.positionX << ", " << data.positionY << resetColor() << ")\n";
+    std::cout << "  Heading:  " << getColorCode("cyan") << std::fixed << std::setprecision(1)
+              << data.heading << "°" << resetColor() << "\n";
+    std::cout << "  Obstacles Detected: " << getColorCode("red") << data.obstaclesDetected << resetColor() << "\n\n";
+}
+
+void Dashboard::renderTelemetry() const {
+    std::cout << getColorCode("bright_yellow") << "SYSTEM STATUS:" << resetColor() << "\n";
+
+    std::string statusColor = (data.systemStatus == "OPERATIONAL") ? "green" :
+                              (data.systemStatus == "WARNING") ? "yellow" : "red";
+    std::cout << "  System:  " << getColorCode(statusColor) << data.systemStatus << resetColor() << "\n";
+
+    std::string missionColor = (data.missionStatus == "ACTIVE") ? "green" :
+                               (data.missionStatus == "STANDBY") ? "yellow" : "cyan";
+    std::cout << "  Mission: " << getColorCode(missionColor) << data.missionStatus << resetColor() << "\n";
+    std::cout << "  Frame:   " << getColorCode("cyan") << data.frameCount << resetColor() << "\n\n";
+}
+
+void Dashboard::renderSensorData() const {
+    if (data.sensorReadings.empty()) return;
+
+    std::cout << getColorCode("bright_yellow") << "SENSOR READINGS:" << resetColor() << "\n";
+    for (const auto& reading : data.sensorReadings) {
+        std::cout << "  • " << reading << "\n";
+    }
+    std::cout << "\n";
+}
+
+void Dashboard::renderPerformanceMetrics() const {
+    if (data.performanceMetrics.empty()) return;
+
+    std::cout << getColorCode("bright_yellow") << "PERFORMANCE METRICS:" << resetColor() << "\n";
+    for (const auto& metric : data.performanceMetrics) {
+        const std::string& name = metric.first;
+        const double& value = metric.second;
+        std::cout << "  " << std::left << std::setw(30) << name << ": "
+                  << getColorCode("cyan") << std::fixed << std::setprecision(3)
+                  << value << resetColor() << "\n";
+    }
+    std::cout << "\n";
+}
+
+void Dashboard::renderFooter() const {
+    std::cout << getColorCode("bright_cyan");
+    std::cout << "╔";
+    for (int i = 0; i < width - 2; ++i) std::cout << "═";
+    std::cout << "╗\n";
+    std::cout << "║ Press CTRL+C to stop                                                                                                      ║\n";
+    std::cout << "╚";
+    for (int i = 0; i < width - 2; ++i) std::cout << "═";
+    std::cout << "╝\n";
+    std::cout << resetColor();
+}
