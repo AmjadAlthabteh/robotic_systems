@@ -2,7 +2,7 @@
 
 PIDController::PIDController(double proportional, double integrative, double derivative)
     : kp(proportional), ki(integrative), kd(derivative),
-      setpoint(0.0), previousError(0.0), integral(0.0),
+      setpoint(0.0), previousError(0.0), previousMeasurement(0.0), integral(0.0),
       minOutput(-1000.0), maxOutput(1000.0), integralMax(100.0) {}
 
 void PIDController::setGains(double proportional, double integrative, double derivative) {
@@ -36,8 +36,9 @@ double PIDController::compute(double processVariable, double deltaTime) {
     integral = (std::clamp)(integral, -integralMax, integralMax);
     double iTerm = ki * integral;
 
-    // Derivative term
-    double derivative = (error - previousError) / deltaTime;
+    // Derivative term (derivative-on-measurement to prevent derivative kick)
+    // Uses negative of rate of change of measurement instead of error
+    double derivative = -(processVariable - previousMeasurement) / deltaTime;
     double dTerm = kd * derivative;
 
     // Calculate output
@@ -46,13 +47,15 @@ double PIDController::compute(double processVariable, double deltaTime) {
     // Clamp output to limits
     output = (std::clamp)(output, minOutput, maxOutput);
 
-    // Update previous error
+    // Update previous values
     previousError = error;
+    previousMeasurement = processVariable;
 
     return output;
 }
 
 void PIDController::reset() {
     previousError = 0.0;
+    previousMeasurement = 0.0;
     integral = 0.0;
 }

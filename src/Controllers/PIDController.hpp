@@ -11,6 +11,7 @@ private:
 
     double setpoint;
     double previousError;
+    double previousMeasurement;  // For derivative-on-measurement
     double integral;
 
     double minOutput;
