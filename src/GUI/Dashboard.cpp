@@ -272,9 +272,31 @@ void Dashboard::renderFooter() const {
     std::cout << "╔";
     for (int i = 0; i < width - 2; ++i) std::cout << "═";
     std::cout << "╗\n";
-    std::cout << "║ Press CTRL+C to stop                                                                                                      ║\n";
+    std::cout << "║ System Active - Use keyboard controls below or press CTRL+C to exit                                                       ║\n";
     std::cout << "╚";
     for (int i = 0; i < width - 2; ++i) std::cout << "═";
     std::cout << "╝\n";
     std::cout << resetColor();
+}
+
+void Dashboard::renderInteractiveControls(bool isPaused, bool isInteractive) const {
+    if (!isInteractive) return;
+
+    std::cout << "\n" << getColorCode("bright_yellow") << "INTERACTIVE CONTROLS:" << resetColor() << "\n";
+    std::cout << "  " << getColorCode("cyan") << "[P]" << resetColor() << " Pause/Resume  ";
+    std::cout << getColorCode("cyan") << "[+]" << resetColor() << " Speed Up  ";
+    std::cout << getColorCode("cyan") << "[-]" << resetColor() << " Slow Down  ";
+    std::cout << getColorCode("cyan") << "[S]" << resetColor() << " Stop  ";
+    std::cout << getColorCode("cyan") << "[Q]" << resetColor() << " Quit\n";
+    std::cout << "  " << getColorCode("cyan") << "[W]" << resetColor() << " Add Waypoint  ";
+    std::cout << getColorCode("cyan") << "[R]" << resetColor() << " Reset  ";
+    std::cout << getColorCode("cyan") << "[H]" << resetColor() << " Help  ";
+    std::cout << getColorCode("cyan") << "[C]" << resetColor() << " Clear\n";
+
+    if (isPaused) {
+        std::cout << "\n  " << getColorCode("yellow") << "⏸  PAUSED - Press [P] to resume" << resetColor() << "\n";
+    } else {
+        std::cout << "\n  " << getColorCode("green") << "▶  RUNNING" << resetColor() << "\n";
+    }
+    std::cout << "\n";
 }

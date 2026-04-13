@@ -5,7 +5,7 @@
 class Wheel {
 private:
 	double speed{};
-	double torqueList{};
+	double torqueLimit{};
 
 public:
 	explicit Wheel(double torque = RobotSpecs::MAX_TORQUE);

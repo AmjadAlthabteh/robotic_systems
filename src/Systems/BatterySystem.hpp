@@ -8,7 +8,7 @@ private:
 public:
 	BatterySystem();
 
-	void consume(double amoun);
+	void consume(double amount);
 	[[nodiscard]] double getLevel() const noexcept;
 };
 

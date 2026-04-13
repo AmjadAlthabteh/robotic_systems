@@ -5,7 +5,7 @@
 class VisionSystem {
 public:
 	void captureFrame() const {
-		std::cout << " Vision depth fream has been vcaptures \n";
+		std::cout << " Vision depth frame has been captured \n";
 	}
 
 	[[nodiscard]] bool obstacleDetected() const {

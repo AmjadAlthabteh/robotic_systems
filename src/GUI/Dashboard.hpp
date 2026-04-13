@@ -57,6 +57,7 @@ public:
     void renderSensorData() const;
     void renderPerformanceMetrics() const;
     void renderFooter() const;
+    void renderInteractiveControls(bool isPaused, bool isInteractive) const;
 
     void clear() const;
 

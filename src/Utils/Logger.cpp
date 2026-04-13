@@ -24,7 +24,19 @@ void Logger::initialize(const std::string& logDir) {
     logDirectory = logDir;
 
     // Create logs directory if it doesn't exist
-    std::filesystem::create_directories(logDirectory);
+    try {
+        if (!std::filesystem::exists(logDirectory)) {
+            if (!std::filesystem::create_directories(logDirectory)) {
+                std::cerr << "\033[1;31m[ERROR] Failed to create log directory: " << logDirectory << "\033[0m\n";
+                fileOutput = false;
+                return;
+            }
+        }
+    } catch (const std::filesystem::filesystem_error& e) {
+        std::cerr << "\033[1;31m[ERROR] Filesystem error creating log directory: " << e.what() << "\033[0m\n";
+        fileOutput = false;
+        return;
+    }
 
     // Open log files
     std::string timestamp = getCurrentTimestamp();
@@ -32,13 +44,23 @@ void Logger::initialize(const std::string& logDir) {
     std::string dataFileName = logDirectory + "/robot_data_" + timestamp + ".csv";
 
     logFile.open(logFileName, std::ios::out | std::ios::app);
-    dataFile.open(dataFileName, std::ios::out | std::ios::app);
+    if (!logFile.is_open()) {
+        std::cerr << "\033[1;31m[ERROR] Failed to open log file: " << logFileName << "\033[0m\n";
+        fileOutput = false;
+    }
 
-    if (dataFile.is_open()) {
+    dataFile.open(dataFileName, std::ios::out | std::ios::app);
+    if (!dataFile.is_open()) {
+        std::cerr << "\033[1;31m[ERROR] Failed to open data file: " << dataFileName << "\033[0m\n";
+    } else {
         dataFile << "Timestamp,Battery(kWh),Battery(%),Speed(m/s),PosX,PosY,Heading(deg),Obstacles\n";
     }
 
-    info("Logger initialized - Log file: " + logFileName);
+    if (logFile.is_open()) {
+        info("Logger initialized - Log file: " + logFileName);
+    } else {
+        std::cerr << "\033[1;33m[WARNING] Logger initialized with console-only mode\033[0m\n";
+    }
 }
 
 std::string Logger::getCurrentTimestamp() const {

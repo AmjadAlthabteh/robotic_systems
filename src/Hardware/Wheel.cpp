@@ -1,7 +1,7 @@
 #include "wheel.hpp"
 
 Wheel::Wheel(double torque)
-	: torqueList(torque) {
+	: torqueLimit(torque) {
 }
 
 void Wheel::setSpeed(double newSpeed) {
