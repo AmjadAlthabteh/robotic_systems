@@ -8,7 +8,7 @@
 
 LIDARSensor::LIDARSensor(int resolution, double maxR)
     : scanResolution(resolution), maxRange(maxR), minRange(0.1),
-      angularRange(2 * M_PI), rangeNoise(0.02) {
+      angularRange(2 * M_PI), rangeNoise(0.02), spatialGrid(2.0) {
 
     auto seed = std::chrono::system_clock::now().time_since_epoch().count();
     rng.seed(static_cast<unsigned int>(seed) + 2000);
@@ -35,10 +35,17 @@ void LIDARSensor::performScan(double robotX, double robotY, double robotHeading)
         point.distance = distance;
         point.intensity = (distance < maxRange) ? 200.0 + uniformDist(rng) * 55.0 : 0.0;
 
+        // Calculate world position for spatial hashing
+        double worldX = robotX + distance * std::cos(worldAngle);
+        double worldY = robotY + distance * std::sin(worldAngle);
+        point.gridX = static_cast<int>(std::floor(worldX / spatialGrid.cellSize));
+        point.gridY = static_cast<int>(std::floor(worldY / spatialGrid.cellSize));
+
         currentScan.points.push_back(point);
     }
 
     currentScan.totalPoints = currentScan.points.size();
+    updateSpatialGrid(robotX, robotY);
 }
 
 LIDARScan LIDARSensor::getScan() const {
@@ -92,4 +99,41 @@ double LIDARSensor::addNoise(double scale) {
 bool LIDARSensor::rayHitsObstacle(double angle, double distance) {
     // Simulate obstacle detection with 15% probability
     return uniformDist(rng) < 0.15;
+}
+
+void LIDARSensor::updateSpatialGrid(double robotX, double robotY) {
+    spatialGrid.clear();
+
+    for (size_t i = 0; i < currentScan.points.size(); ++i) {
+        const auto& point = currentScan.points[i];
+        if (point.distance < maxRange) {
+            spatialGrid.insert(point.gridX, point.gridY, i);
+        }
+    }
+}
+
+std::vector<double> LIDARSensor::detectObstaclesInRadius(double robotX, double robotY, double radius) const {
+    std::vector<double> obstacles;
+
+    // Calculate grid cell range to check
+    int cellRadius = static_cast<int>(std::ceil(radius / spatialGrid.cellSize));
+    int robotCellX = static_cast<int>(std::floor(robotX / spatialGrid.cellSize));
+    int robotCellY = static_cast<int>(std::floor(robotY / spatialGrid.cellSize));
+
+    // Only check nearby cells instead of all points
+    for (int dx = -cellRadius; dx <= cellRadius; ++dx) {
+        for (int dy = -cellRadius; dy <= cellRadius; ++dy) {
+            auto* pointIndices = spatialGrid.query(robotCellX + dx, robotCellY + dy);
+            if (pointIndices) {
+                for (size_t idx : *pointIndices) {
+                    const auto& point = currentScan.points[idx];
+                    if (point.distance < radius && point.distance > minRange) {
+                        obstacles.push_back(point.angle);
+                    }
+                }
+            }
+        }
+    }
+
+    return obstacles;
 }
