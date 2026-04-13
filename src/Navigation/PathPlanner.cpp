@@ -100,19 +100,39 @@ void PathPlanner::optimizePath() {
 std::vector<Point> PathPlanner::smoothPath(const std::vector<Point>& rawPath, int iterations) {
     if (rawPath.size() < 3) return rawPath;
 
-    std::vector<Point> smoothed = rawPath;
+    // Use Catmull-Rom spline for single-pass smooth interpolation
+    // More efficient than iterative averaging
+    std::vector<Point> smoothed;
+    smoothed.reserve(rawPath.size() * iterations);
 
-    for (int iter = 0; iter < iterations; ++iter) {
-        for (size_t i = 1; i < smoothed.size() - 1; ++i) {
-            Point prev = smoothed[i - 1];
-            Point next = smoothed[i + 1];
+    for (size_t i = 0; i < rawPath.size() - 1; ++i) {
+        Point p0 = (i == 0) ? rawPath[i] : rawPath[i - 1];
+        Point p1 = rawPath[i];
+        Point p2 = rawPath[i + 1];
+        Point p3 = (i + 2 >= rawPath.size()) ? rawPath[i + 1] : rawPath[i + 2];
 
-            // Average neighboring points
-            smoothed[i].x = (prev.x + smoothed[i].x + next.x) / 3.0;
-            smoothed[i].y = (prev.y + smoothed[i].y + next.y) / 3.0;
+        // Interpolate between p1 and p2 using Catmull-Rom
+        for (int t = 0; t < iterations; ++t) {
+            double u = static_cast<double>(t) / iterations;
+            double u2 = u * u;
+            double u3 = u2 * u;
+
+            // Catmull-Rom basis functions
+            double b0 = -0.5 * u3 + u2 - 0.5 * u;
+            double b1 = 1.5 * u3 - 2.5 * u2 + 1.0;
+            double b2 = -1.5 * u3 + 2.0 * u2 + 0.5 * u;
+            double b3 = 0.5 * u3 - 0.5 * u2;
+
+            Point interpolated(
+                b0 * p0.x + b1 * p1.x + b2 * p2.x + b3 * p3.x,
+                b0 * p0.y + b1 * p1.y + b2 * p2.y + b3 * p3.y
+            );
+            smoothed.push_back(interpolated);
         }
     }
 
+    // Add final point
+    smoothed.push_back(rawPath.back());
     return smoothed;
 }
 
