@@ -10,6 +10,43 @@
 #include "../Navigation/PathPlanner.hpp"
 #include "../Mission/MissionController.hpp"
 #include "../Utils/PerformanceMonitor.hpp"
+#include <vector>
+#include <string>
+
+// Trajectory recording structure
+struct TrajectoryPoint {
+    double timestamp;
+    double x;
+    double y;
+    double heading;
+    double speed;
+};
+
+class TrajectoryRecorder {
+private:
+    std::vector<TrajectoryPoint> trajectory;
+    bool isRecording;
+    double startTime;
+
+public:
+    TrajectoryRecorder() : isRecording(false), startTime(0.0) {}
+
+    void startRecording() { isRecording = true; trajectory.clear(); startTime = 0.0; }
+    void stopRecording() { isRecording = false; }
+    bool recording() const { return isRecording; }
+
+    void recordPoint(double time, double x, double y, double heading, double speed) {
+        if (!isRecording) return;
+        if (startTime == 0.0) startTime = time;
+        trajectory.push_back({time - startTime, x, y, heading, speed});
+    }
+
+    const std::vector<TrajectoryPoint>& getTrajectory() const { return trajectory; }
+    size_t getPointCount() const { return trajectory.size(); }
+
+    bool saveToFile(const std::string& filename) const;
+    bool loadFromFile(const std::string& filename);
+};
 
 class Robot {
 private:
@@ -31,27 +68,31 @@ private:
 
 	// Monitoring
 	PerformanceMonitor perfMonitor;
+	TrajectoryRecorder trajectoryRecorder;
 
-	// Robot State
-	double positionX;
+	// Robot State (cache-aligned for better performance)
+	alignas(64) double positionX;
 	double positionY;
 	double heading;
+	double targetHeading;
+	double angularVelocity;
 	double currentSpeed;
 	double targetSpeed;
 	double temperature;
 	double voltage;
-	int frameCount;
-	int totalObstaclesDetected;
-
-	// Timing
 	double lastUpdateTime;
 	double deltaTime;
+
+	// Integer counters (grouped together)
+	int frameCount;
+	int totalObstaclesDetected;
 
 public:
 	Robot();
 
 	void step();
 	void update(double dt);
+	void stop();
 	void status() const;
 
 	// Enhanced functionality
@@ -76,6 +117,19 @@ public:
 	int getObstaclesDetected() const { return totalObstaclesDetected; }
 	double getTemperature() const { return temperature; }
 	double getVoltage() const { return voltage; }
+
+	// PID tuning access
+	PIDController& getSpeedController() { return speedController; }
+	PIDController& getHeadingController() { return headingController; }
+	void adjustSpeedPID(double kp_delta, double ki_delta, double kd_delta);
+	void adjustHeadingPID(double kp_delta, double ki_delta, double kd_delta);
+
+	// Trajectory recording
+	TrajectoryRecorder& getTrajectoryRecorder() { return trajectoryRecorder; }
+	void startRecordingTrajectory() { trajectoryRecorder.startRecording(); }
+	void stopRecordingTrajectory() { trajectoryRecorder.stopRecording(); }
+	bool saveTrajectory(const std::string& filename) { return trajectoryRecorder.saveToFile(filename); }
+	bool loadTrajectory(const std::string& filename) { return trajectoryRecorder.loadFromFile(filename); }
 
 	MissionState getMissionState() const { return missionController.getState(); }
 	std::string getMissionStateName() const { return missionController.getStateName(); }

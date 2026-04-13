@@ -5,7 +5,8 @@
 #include <cmath>
 #include <algorithm>
 
-struct Point {
+// Cache-aligned for better CPU performance
+struct alignas(16) Point {
     double x;
     double y;
 
@@ -22,7 +23,8 @@ struct Point {
     }
 };
 
-struct Waypoint {
+// Cache-aligned waypoint structure
+struct alignas(32) Waypoint {
     Point position;
     double speed;
     double tolerance;
