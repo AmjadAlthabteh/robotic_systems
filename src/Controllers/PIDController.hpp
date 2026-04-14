@@ -30,10 +30,16 @@ public:
     double compute(double processVariable, double deltaTime);
     void reset();
 
-    double getSetpoint() const { return setpoint; }
-    double getProportionalGain() const { return kp; }
-    double getIntegralGain() const { return ki; }
-    double getDerivativeGain() const { return kd; }
-    double getError() const { return previousError; }
-    double getIntegral() const { return integral; }
+    double getSetpoint() const noexcept { return setpoint; }
+    double getProportionalGain() const noexcept { return kp; }
+    double getIntegralGain() const noexcept { return ki; }
+    double getDerivativeGain() const noexcept { return kd; }
+    double getError() const noexcept { return previousError; }
+    double getIntegral() const noexcept { return integral; }
+
+    // Performance stats
+    bool isStable(double tolerance = 0.05) const noexcept {
+        return std::abs(previousError) < tolerance;
+    }
+    double getOutputRange() const noexcept { return maxOutput - minOutput; }
 };

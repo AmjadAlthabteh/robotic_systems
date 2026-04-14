@@ -10,6 +10,7 @@
 #include "../Navigation/PathPlanner.hpp"
 #include "../Mission/MissionController.hpp"
 #include "../Utils/PerformanceMonitor.hpp"
+#include "../Systems/RobotSpecs.hpp"
 #include <vector>
 #include <string>
 
@@ -99,6 +100,13 @@ private:
 	double safetySpeedLimit;
 	double closestObstacleDistance;
 
+	// Mission statistics
+	double totalDistanceTraveled;
+	double totalEnergyConsumed;
+
+	// Operating mode
+	RobotSpecs::OperatingMode operatingMode;
+
 public:
 	Robot();
 
@@ -120,17 +128,19 @@ public:
 	LIDARScan getLIDARScan() const { return lidar.getScan(); }
 
 	// State access
-	double getPositionX() const { return positionX; }
-	double getPositionY() const { return positionY; }
-	double getHeading() const { return heading; }
-	double getCurrentSpeed() const { return currentSpeed; }
-	double getBatteryLevel() const { return battery.getLevel(); }
-	double getBatteryPercentage() const { return (battery.getLevel() / 0.864) * 100.0; }
-	int getObstaclesDetected() const { return totalObstaclesDetected; }
-	double getTemperature() const { return temperature; }
-	double getVoltage() const { return voltage; }
-	double getSafetySpeedLimit() const { return safetySpeedLimit; }
-	double getClosestObstacle() const { return closestObstacleDistance; }
+	double getPositionX() const noexcept { return positionX; }
+	double getPositionY() const noexcept { return positionY; }
+	double getHeading() const noexcept { return heading; }
+	double getCurrentSpeed() const noexcept { return currentSpeed; }
+	double getBatteryLevel() const noexcept { return battery.getLevel(); }
+	double getBatteryPercentage() const noexcept { return (battery.getLevel() / 0.864) * 100.0; }
+	int getObstaclesDetected() const noexcept { return totalObstaclesDetected; }
+	double getTemperature() const noexcept { return temperature; }
+	double getVoltage() const noexcept { return voltage; }
+	double getSafetySpeedLimit() const noexcept { return safetySpeedLimit; }
+	double getClosestObstacle() const noexcept { return closestObstacleDistance; }
+	double getDistanceTraveled() const noexcept;
+	double getAverageSpeed() const noexcept;
 
 	// PID tuning access
 	PIDController& getSpeedController() { return speedController; }
@@ -144,6 +154,11 @@ public:
 	void stopRecordingTrajectory() { trajectoryRecorder.stopRecording(); }
 	bool saveTrajectory(const std::string& filename) { return trajectoryRecorder.saveToFile(filename); }
 	bool loadTrajectory(const std::string& filename) { return trajectoryRecorder.loadFromFile(filename); }
+
+	// Operating mode control
+	void setOperatingMode(RobotSpecs::OperatingMode mode);
+	RobotSpecs::OperatingMode getOperatingMode() const noexcept { return operatingMode; }
+	const char* getOperatingModeName() const noexcept;
 
 	MissionState getMissionState() const { return missionController.getState(); }
 	std::string getMissionStateName() const { return missionController.getStateName(); }

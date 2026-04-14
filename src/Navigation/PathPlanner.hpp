@@ -70,8 +70,26 @@ public:
     double getAngleToWaypoint() const;
 
     std::vector<Waypoint> getPath() const { return waypoints; }
-    size_t getWaypointCount() const { return waypoints.size(); }
-    size_t getCurrentWaypointIndex() const { return currentWaypointIndex; }
+    size_t getWaypointCount() const noexcept { return waypoints.size(); }
+    size_t getCurrentWaypointIndex() const noexcept { return currentWaypointIndex; }
+
+    // Path statistics
+    double getTotalPathLength() const noexcept {
+        double total = 0.0;
+        for (size_t i = 1; i < waypoints.size(); ++i) {
+            total += waypoints[i-1].position.distanceTo(waypoints[i].position);
+        }
+        return total;
+    }
+
+    double getRemainingPathLength() const noexcept {
+        if (!hasActiveWaypoint()) return 0.0;
+        double remaining = currentPosition.distanceTo(waypoints[currentWaypointIndex].position);
+        for (size_t i = currentWaypointIndex + 1; i < waypoints.size(); ++i) {
+            remaining += waypoints[i-1].position.distanceTo(waypoints[i].position);
+        }
+        return remaining;
+    }
 
     // Path optimization
     void optimizePath();

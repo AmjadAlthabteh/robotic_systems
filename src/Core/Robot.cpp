@@ -21,7 +21,9 @@ Robot::Robot()
 	  gpsWeight(0.7), imuWeight(0.3),
 	  frameCount(0), totalObstaclesDetected(0),
 	  avoidanceActive(false), avoidanceAngle(0.0),
-	  safetySpeedLimit(RobotSpecs::MAX_SPEED), closestObstacleDistance(100.0) {
+	  safetySpeedLimit(RobotSpecs::MAX_SPEED), closestObstacleDistance(100.0),
+	  totalDistanceTraveled(0.0), totalEnergyConsumed(0.0),
+	  operatingMode(RobotSpecs::OperatingMode::NORMAL) {
 
 	// Configure PID controllers
 	speedController.setOutputLimits(0.0, RobotSpecs::MAX_SPEED);
@@ -304,12 +306,22 @@ void Robot::updateMission(double dt) {
 }
 
 void Robot::updatePhysics(double dt) {
-	// Simple physics simulation with acceleration limit
-	double maxAccel = 2.0;  // m/s^2
+	// Store previous position for distance calculation
+	double prevX = positionX;
+	double prevY = positionY;
+
+	// Get mode profile for performance limits
+	const auto& profile = RobotSpecs::MODE_PROFILES[static_cast<int>(operatingMode)];
+
+	// Simple physics simulation with mode-adjusted acceleration
+	double maxAccel = 2.0 * profile.accelerationMultiplier;  // m/s^2
 	double speedDiff = targetSpeed - currentSpeed;
 	double accel = std::clamp(speedDiff * 0.5, -maxAccel, maxAccel);
 	currentSpeed += accel * dt;
-	currentSpeed = std::clamp(currentSpeed, 0.0, RobotSpecs::MAX_SPEED);
+
+	// Apply mode speed limit
+	double modeMaxSpeed = RobotSpecs::MAX_SPEED * profile.maxSpeedMultiplier;
+	currentSpeed = std::clamp(currentSpeed, 0.0, modeMaxSpeed);
 
 	// Update heading based on angular velocity from PID controller
 	heading += angularVelocity * dt;
@@ -321,18 +333,48 @@ void Robot::updatePhysics(double dt) {
 	// Update position based on speed and heading
 	positionX += currentSpeed * std::cos(heading) * dt;
 	positionY += currentSpeed * std::sin(heading) * dt;
+
+	// Track total distance traveled
+	double dx = positionX - prevX;
+	double dy = positionY - prevY;
+	totalDistanceTraveled += std::sqrt(dx * dx + dy * dy);
 }
 
 void Robot::consumePower(double dt) {
+	// Get mode profile for power multiplier
+	const auto& profile = RobotSpecs::MODE_PROFILES[static_cast<int>(operatingMode)];
+
 	// Realistic power consumption model
 	// Base power (electronics, sensors): 0.05 kW
 	// Motion power: proportional to speed squared (aerodynamic drag) + linear (rolling resistance)
 	double basePower = 0.05;
 	double motionPower = 0.02 * currentSpeed + 0.01 * currentSpeed * currentSpeed;
-	double totalPower = basePower + motionPower;  // kW
+	double totalPower = (basePower + motionPower) * profile.powerConsumptionMultiplier;  // kW
+
+	// Track total energy consumed
+	totalEnergyConsumed += totalPower * dt;
 
 	// Use realistic battery model with temperature and efficiency effects
 	battery.consumeRealistic(totalPower, currentSpeed, temperature, dt);
+}
+
+double Robot::getDistanceTraveled() const noexcept {
+	return totalDistanceTraveled;
+}
+
+double Robot::getAverageSpeed() const noexcept {
+	double totalTime = frameCount * deltaTime;
+	return (totalTime > 0.0) ? (totalDistanceTraveled / totalTime) : 0.0;
+}
+
+void Robot::setOperatingMode(RobotSpecs::OperatingMode mode) {
+	operatingMode = mode;
+	const auto& profile = RobotSpecs::MODE_PROFILES[static_cast<int>(mode)];
+	LOG_INFO("Operating mode changed to " + std::string(profile.name));
+}
+
+const char* Robot::getOperatingModeName() const noexcept {
+	return RobotSpecs::MODE_PROFILES[static_cast<int>(operatingMode)].name;
 }
 
 void Robot::status() const {
