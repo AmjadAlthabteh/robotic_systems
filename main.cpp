@@ -351,10 +351,13 @@ int main(int argc, char* argv[]) {
 
         // Update dashboard
         dashboard.updateBattery(robot.getBatteryLevel(), robot.getBatteryPercentage());
-        dashboard.updateSpeed(robot.getCurrentSpeed(), currentTargetSpeed);
+        dashboard.updateSpeed(robot.getCurrentSpeed(), robot.getSafetySpeedLimit());
         dashboard.updatePosition(robot.getPositionX(), robot.getPositionY(), robot.getHeading() * 180.0 / M_PI);
         dashboard.updateObstacles(robot.getObstaclesDetected());
-        dashboard.updateSystemStatus(isPaused ? "PAUSED" : "OPERATIONAL");
+
+        std::string systemStatus = isPaused ? "PAUSED" :
+                                  (robot.getClosestObstacle() < 1.0 ? "AVOIDING" : "OPERATIONAL");
+        dashboard.updateSystemStatus(systemStatus);
         dashboard.updateMissionStatus(robot.getMissionStateName());
         dashboard.updateTemperature(robot.getTemperature());
         dashboard.updateVoltage(robot.getVoltage());
@@ -379,6 +382,15 @@ int main(int argc, char* argv[]) {
         for (const auto& metric : averages) {
             dashboard.addPerformanceMetric(metric.first, metric.second);
         }
+
+        // Add system efficiency metrics
+        double powerEfficiency = (robot.getCurrentSpeed() > 0.1) ?
+            (robot.getCurrentSpeed() / (0.05 + 0.02 * robot.getCurrentSpeed())) * 100.0 : 0.0;
+        dashboard.addPerformanceMetric("Power Efficiency", powerEfficiency);
+
+        double navigationEfficiency = pathPlanner.hasActiveWaypoint() ?
+            (1.0 - (pathPlanner.getDistanceToWaypoint() / 50.0)) * 100.0 : 100.0;
+        dashboard.addPerformanceMetric("Nav Progress", std::max(0.0, navigationEfficiency));
 
         // Render dashboard
         dashboard.render();
