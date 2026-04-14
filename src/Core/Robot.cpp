@@ -13,11 +13,15 @@
 Robot::Robot()
 	: speedController(1.2, 0.1, 0.05),
 	  headingController(2.0, 0.05, 0.1),
-	  positionX(0.0), positionY(0.0), heading(0.0), targetHeading(0.0),
+	  positionX(0.0), positionY(0.0), fusedPositionX(0.0), fusedPositionY(0.0),
+	  heading(0.0), targetHeading(0.0),
 	  angularVelocity(0.0), currentSpeed(0.0), targetSpeed(0.0),
 	  temperature(25.0), voltage(12.6),
+	  lastUpdateTime(0.0), deltaTime(0.1),
+	  gpsWeight(0.7), imuWeight(0.3),
 	  frameCount(0), totalObstaclesDetected(0),
-	  lastUpdateTime(0.0), deltaTime(0.1) {
+	  avoidanceActive(false), avoidanceAngle(0.0),
+	  safetySpeedLimit(RobotSpecs::MAX_SPEED), closestObstacleDistance(100.0) {
 
 	// Configure PID controllers
 	speedController.setOutputLimits(0.0, RobotSpecs::MAX_SPEED);
@@ -120,8 +124,25 @@ void Robot::updateSensors(double dt) {
 	// Update GPS
 	gps.update(positionX, positionY, currentSpeed, heading * 180.0 / M_PI);
 
-	// Update LIDAR
-	lidar.performScan(positionX, positionY, heading);
+	// Sensor fusion: Combine GPS and IMU for better position estimate
+	// GPS is accurate but slow, IMU is fast but drifts
+	GPSData gpsData = gps.getData();
+	IMUData imuData = imu.getData();
+
+	// Simple complementary filter
+	// Adjust weights based on GPS quality
+	double adaptiveGpsWeight = gpsWeight;
+	if (gpsData.satellites < 6) {
+		adaptiveGpsWeight = 0.3;  // Trust GPS less with fewer satellites
+	}
+	double adaptiveImuWeight = 1.0 - adaptiveGpsWeight;
+
+	// Fuse position estimates
+	fusedPositionX = adaptiveGpsWeight * positionX + adaptiveImuWeight * fusedPositionX;
+	fusedPositionY = adaptiveGpsWeight * positionY + adaptiveImuWeight * fusedPositionY;
+
+	// Update LIDAR with fused position
+	lidar.performScan(fusedPositionX, fusedPositionY, heading);
 
 	// Update vision
 	vision.captureFrame();
@@ -140,26 +161,97 @@ void Robot::detectObstacles() {
 		LOG_WARNING("Obstacle detected by vision system!");
 	}
 
-	// Check LIDAR
+	// Check LIDAR for nearby obstacles
 	auto obstacles = lidar.detectObstacles(5.0);  // 5m threshold
 	if (!obstacles.empty()) {
 		totalObstaclesDetected++;
 		LOG_WARNING("Obstacle detected by LIDAR at " + std::to_string(obstacles.size()) + " angles");
+
+		// Trigger obstacle avoidance
+		performObstacleAvoidance();
+	} else {
+		avoidanceActive = false;
 	}
+}
+
+void Robot::performObstacleAvoidance() {
+	// Simple reactive avoidance: find best direction to turn
+	auto scan = lidar.getScan();
+
+	// Calculate obstacle density in sectors and find closest obstacle
+	const int numSectors = 8;
+	std::vector<int> sectorCounts(numSectors, 0);
+	double sectorSize = (2 * M_PI) / numSectors;
+	closestObstacleDistance = 100.0;  // Reset to max
+
+	for (const auto& point : scan.points) {
+		// Track closest obstacle
+		if (point.distance < closestObstacleDistance) {
+			closestObstacleDistance = point.distance;
+		}
+
+		if (point.distance < 3.0) {  // Critical distance
+			int sector = static_cast<int>(point.angle / sectorSize);
+			if (sector >= 0 && sector < numSectors) {
+				sectorCounts[sector]++;
+			}
+		}
+	}
+
+	// Calculate adaptive speed limit based on closest obstacle
+	// Speed limit formula: v_max = sqrt(2 * decel * distance)
+	// Assuming 2 m/s^2 deceleration capability
+	double safeDecel = 2.0;
+	safetySpeedLimit = std::sqrt(2.0 * safeDecel * std::max(0.5, closestObstacleDistance - 0.5));
+	safetySpeedLimit = std::min(safetySpeedLimit, RobotSpecs::MAX_SPEED);
+
+	// Log speed limiting
+	if (safetySpeedLimit < RobotSpecs::MAX_SPEED) {
+		LOG_INFO("Safety speed limit: " + std::to_string(safetySpeedLimit) +
+		         " m/s (obstacle at " + std::to_string(closestObstacleDistance) + "m)");
+	}
+
+	// Find clearest sector
+	int clearest = 0;
+	int minObstacles = sectorCounts[0];
+	for (int i = 1; i < numSectors; i++) {
+		if (sectorCounts[i] < minObstacles) {
+			minObstacles = sectorCounts[i];
+			clearest = i;
+		}
+	}
+
+	// Calculate avoidance angle toward clearest sector
+	avoidanceAngle = (clearest * sectorSize) + (sectorSize / 2.0);
+
+	// Normalize to [-PI, PI]
+	while (avoidanceAngle > M_PI) avoidanceAngle -= 2 * M_PI;
+	while (avoidanceAngle < -M_PI) avoidanceAngle += 2 * M_PI;
+
+	avoidanceActive = true;
+	LOG_INFO("Avoidance active: turning to sector " + std::to_string(clearest));
 }
 
 void Robot::updateNavigation(double dt) {
 	// Update path planner with current position
 	pathPlanner.updatePosition(positionX, positionY);
 
-	// If we have an active waypoint, navigate to it
+	// If obstacle avoidance is active, override navigation
+	if (avoidanceActive) {
+		// Slow down and turn toward clear direction
+		targetSpeed = std::min(targetSpeed, 0.5);  // Reduce speed
+		setTargetHeading(heading + avoidanceAngle);  // Turn toward clear path
+		return;
+	}
+
+	// Normal waypoint navigation
 	if (pathPlanner.hasActiveWaypoint()) {
 		Waypoint target = pathPlanner.getCurrentWaypoint();
 		targetSpeed = target.speed;
 
 		// Calculate desired heading
-		double targetHeading = pathPlanner.getAngleToWaypoint();
-		setTargetHeading(targetHeading);
+		double desiredHeading = pathPlanner.getAngleToWaypoint();
+		setTargetHeading(desiredHeading);
 
 		// Check if waypoint reached
 		if (pathPlanner.isWaypointReached()) {
@@ -172,8 +264,11 @@ void Robot::updateNavigation(double dt) {
 }
 
 void Robot::updateControl(double dt) {
+	// Apply safety speed limit
+	double limitedTargetSpeed = std::min(targetSpeed, safetySpeedLimit);
+
 	// Speed control with PID
-	speedController.setSetpoint(targetSpeed);
+	speedController.setSetpoint(limitedTargetSpeed);
 	double speedCommand = speedController.compute(currentSpeed, dt);
 
 	// Heading control - calculate heading error and use PID to control angular velocity
@@ -187,10 +282,12 @@ void Robot::updateControl(double dt) {
 	angularVelocity = headingController.compute(heading, dt);
 
 	// Apply commands to motion system
-	if (totalObstaclesDetected > 0 && currentSpeed > 0) {
+	// Emergency stop only for imminent collision (< 0.5m)
+	if (closestObstacleDistance < 0.5) {
 		motion.stop();
 		targetSpeed = 0.0;
 		angularVelocity = 0.0;
+		LOG_CRITICAL("Emergency stop! Obstacle at " + std::to_string(closestObstacleDistance) + "m");
 	} else {
 		motion.drive(speedCommand);
 	}
@@ -227,24 +324,34 @@ void Robot::updatePhysics(double dt) {
 }
 
 void Robot::consumePower(double dt) {
-	// Power consumption based on speed
-	double powerConsumption = 0.001 * currentSpeed * dt;  // kWh
-	battery.consume(powerConsumption);
+	// Realistic power consumption model
+	// Base power (electronics, sensors): 0.05 kW
+	// Motion power: proportional to speed squared (aerodynamic drag) + linear (rolling resistance)
+	double basePower = 0.05;
+	double motionPower = 0.02 * currentSpeed + 0.01 * currentSpeed * currentSpeed;
+	double totalPower = basePower + motionPower;  // kW
+
+	// Use realistic battery model with temperature and efficiency effects
+	battery.consumeRealistic(totalPower, currentSpeed, temperature, dt);
 }
 
 void Robot::status() const {
 	std::cout << "╔════════════════════════════════════════════════════════╗\n";
 	std::cout << "║               ROBOT STATUS REPORT                      ║\n";
 	std::cout << "╚════════════════════════════════════════════════════════╝\n";
-	std::cout << "Battery:     " << battery.getLevel() << " kWh (" << getBatteryPercentage() << "%)\n";
-	std::cout << "Position:    (" << positionX << ", " << positionY << ")\n";
-	std::cout << "Heading:     " << (heading * 180.0 / M_PI) << " degrees\n";
-	std::cout << "Speed:       " << currentSpeed << " m/s\n";
-	std::cout << "Temperature: " << temperature << " °C\n";
-	std::cout << "Voltage:     " << voltage << " V\n";
-	std::cout << "Obstacles:   " << totalObstaclesDetected << " detected\n";
-	std::cout << "Mission:     " << getMissionStateName() << "\n";
-	std::cout << "Frame:       " << frameCount << "\n";
+	std::cout << "Battery:        " << battery.getLevel() << " kWh (" << getBatteryPercentage() << "%)\n";
+	std::cout << "Battery Health: " << battery.getHealthPercentage() << "%\n";
+	std::cout << "Cycles:         " << battery.getCycles() << "\n";
+	std::cout << "Position:       (" << positionX << ", " << positionY << ")\n";
+	std::cout << "Fused Pos:      (" << fusedPositionX << ", " << fusedPositionY << ")\n";
+	std::cout << "Heading:        " << (heading * 180.0 / M_PI) << " degrees\n";
+	std::cout << "Speed:          " << currentSpeed << " m/s (target: " << targetSpeed << ")\n";
+	std::cout << "Temperature:    " << temperature << " °C\n";
+	std::cout << "Voltage:        " << voltage << " V\n";
+	std::cout << "Obstacles:      " << totalObstaclesDetected << " detected\n";
+	std::cout << "Avoidance:      " << (avoidanceActive ? "ACTIVE" : "Inactive") << "\n";
+	std::cout << "Mission:        " << getMissionStateName() << "\n";
+	std::cout << "Frame:          " << frameCount << "\n";
 }
 
 void Robot::setTargetSpeed(double speed) {

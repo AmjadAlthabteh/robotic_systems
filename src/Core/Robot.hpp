@@ -73,6 +73,8 @@ private:
 	// Robot State (cache-aligned for better performance)
 	alignas(64) double positionX;
 	double positionY;
+	double fusedPositionX;  // Sensor fusion result
+	double fusedPositionY;  // Sensor fusion result
 	double heading;
 	double targetHeading;
 	double angularVelocity;
@@ -83,9 +85,19 @@ private:
 	double lastUpdateTime;
 	double deltaTime;
 
+	// Sensor fusion weights
+	double gpsWeight;
+	double imuWeight;
+
 	// Integer counters (grouped together)
 	int frameCount;
 	int totalObstaclesDetected;
+
+	// Obstacle avoidance state
+	bool avoidanceActive;
+	double avoidanceAngle;
+	double safetySpeedLimit;
+	double closestObstacleDistance;
 
 public:
 	Robot();
@@ -117,6 +129,8 @@ public:
 	int getObstaclesDetected() const { return totalObstaclesDetected; }
 	double getTemperature() const { return temperature; }
 	double getVoltage() const { return voltage; }
+	double getSafetySpeedLimit() const { return safetySpeedLimit; }
+	double getClosestObstacle() const { return closestObstacleDistance; }
 
 	// PID tuning access
 	PIDController& getSpeedController() { return speedController; }
@@ -142,6 +156,7 @@ private:
 	void updateNavigation(double dt);
 	void updateMission(double dt);
 	void detectObstacles();
+	void performObstacleAvoidance();
 	void consumePower(double dt);
 	void updatePhysics(double dt);
 };
