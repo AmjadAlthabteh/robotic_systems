@@ -340,6 +340,15 @@ int main(int argc, char* argv[]) {
                         }
                     }
                     break;
+
+                case 'm':  // Cycle operating modes
+                    {
+                        int currentMode = static_cast<int>(robot.getOperatingMode());
+                        int nextMode = (currentMode + 1) % 4;
+                        robot.setOperatingMode(static_cast<RobotSpecs::OperatingMode>(nextMode));
+                        std::cout << "\n\033[32mMode: " << robot.getOperatingModeName() << "\033[0m\n";
+                    }
+                    break;
             }
         }
 

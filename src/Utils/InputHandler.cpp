@@ -23,7 +23,8 @@ const std::map<char, std::string> InputHandler::commands = {
     {'8', "Heading Kp -0.1"},
     {'9', "Show PID gains"},
     {'t', "Toggle trajectory recording"},
-    {'x', "Show trajectory stats"}
+    {'x', "Show trajectory stats"},
+    {'m', "Cycle operating mode"}
 };
 
 bool InputHandler::keyPressed() {

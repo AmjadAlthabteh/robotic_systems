@@ -55,4 +55,27 @@ namespace RobotSpecs {
 	// ========== Dashboard Update Rates ==========
 	constexpr int DASHBOARD_MAX_SENSOR_ENTRIES = 5; // Maximum sensor readings to display
 	constexpr double DASHBOARD_UPDATE_HZ = 10.0;    // Dashboard update frequency
+
+	// ========== Operating Modes ==========
+	enum class OperatingMode {
+		ECO,         // Energy efficient mode (reduced speed, gentle acceleration)
+		NORMAL,      // Balanced performance
+		SPORT,       // Maximum performance (fast acceleration, high speed)
+		PRECISION    // High precision navigation (slow, accurate positioning)
+	};
+
+	// Mode-specific parameters
+	struct ModeProfile {
+		double maxSpeedMultiplier;
+		double accelerationMultiplier;
+		double powerConsumptionMultiplier;
+		const char* name;
+	};
+
+	constexpr ModeProfile MODE_PROFILES[] = {
+		{0.5, 0.5, 0.6, "ECO"},         // Slower, gentle, 60% power
+		{1.0, 1.0, 1.0, "NORMAL"},      // Standard operation
+		{1.0, 2.0, 1.5, "SPORT"},       // Fast accel, 50% more power
+		{0.3, 0.3, 0.7, "PRECISION"}    // Very slow and precise
+	};
 }
