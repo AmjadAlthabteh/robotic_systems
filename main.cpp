@@ -371,6 +371,11 @@ int main(int argc, char* argv[]) {
         dashboard.updateTemperature(robot.getTemperature());
         dashboard.updateVoltage(robot.getVoltage());
 
+        // Update new robotics-specific metrics
+        dashboard.updateAcceleration(robot.getAcceleration());
+        dashboard.updateTimeToCollision(robot.getTimeToCollision(), robot.getClosestObstacle());
+        dashboard.addSpeedToHistory(robot.getCurrentSpeed());
+
         // Add sensor readings
         IMUData imuData = robot.getIMUData();
         GPSData gpsData = robot.getGPSData();

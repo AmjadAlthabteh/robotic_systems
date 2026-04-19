@@ -21,6 +21,9 @@ Dashboard::Dashboard(int w, int h) : width(w), height(h), colorEnabled(true) {
     data.voltage = 12.0;
     data.systemStatus = "INITIALIZING";
     data.missionStatus = "STANDBY";
+    data.acceleration = 0.0;
+    data.timeToCollision = 999.0;
+    data.closestObstacle = 100.0;
 
 #ifdef _WIN32
     // Enable ANSI escape codes on Windows
@@ -81,6 +84,23 @@ void Dashboard::addSensorReading(const std::string& reading) {
 
 void Dashboard::addPerformanceMetric(const std::string& name, double value) {
     data.performanceMetrics[name] = value;
+}
+
+void Dashboard::updateAcceleration(double accel) {
+    data.acceleration = accel;
+}
+
+void Dashboard::updateTimeToCollision(double ttc, double obstacleDistance) {
+    data.timeToCollision = ttc;
+    data.closestObstacle = obstacleDistance;
+}
+
+void Dashboard::addSpeedToHistory(double speed) {
+    data.speedHistory.push_back(speed);
+    // Keep only last 50 readings for trend display
+    if (data.speedHistory.size() > 50) {
+        data.speedHistory.erase(data.speedHistory.begin());
+    }
 }
 
 void Dashboard::clear() const {
@@ -162,7 +182,10 @@ void Dashboard::render() const {
     renderHeader();
     renderBatteryBar();
     renderSpeedometer();
+    renderAcceleration();
+    renderSpeedTrend();
     renderMap();
+    renderCollisionWarning();
     renderTelemetry();
     renderSensorData();
     renderPerformanceMetrics();
@@ -263,6 +286,108 @@ void Dashboard::renderPerformanceMetrics() const {
         std::cout << "  " << std::left << std::setw(30) << name << ": "
                   << getColorCode("cyan") << std::fixed << std::setprecision(3)
                   << value << resetColor() << "\n";
+    }
+    std::cout << "\n";
+}
+
+void Dashboard::renderAcceleration() const {
+    std::cout << getColorCode("bright_yellow") << "ACCELERATION METRICS:" << resetColor() << "\n";
+
+    std::string accelColor;
+    std::string accelLabel;
+    if (data.acceleration > 0.5) {
+        accelColor = "green";
+        accelLabel = "ACCELERATING";
+    } else if (data.acceleration < -0.5) {
+        accelColor = "red";
+        accelLabel = "BRAKING";
+    } else {
+        accelColor = "cyan";
+        accelLabel = "STEADY";
+    }
+
+    std::cout << "  Current Acceleration: " << getColorCode(accelColor) << std::fixed << std::setprecision(3)
+              << data.acceleration << " m/s²" << resetColor() << " [" << getColorCode(accelColor)
+              << accelLabel << resetColor() << "]\n";
+
+    // Visual acceleration bar
+    double accelPercentage = ((data.acceleration + 3.0) / 6.0) * 100.0;  // Scale -3 to +3 m/s²
+    accelPercentage = std::max(0.0, std::min(100.0, accelPercentage));
+    std::cout << "  Accel Bar: " << createProgressBar(accelPercentage, 50, '▶', '─') << "\n\n";
+}
+
+void Dashboard::renderSpeedTrend() const {
+    if (data.speedHistory.size() < 5) return;
+
+    std::cout << getColorCode("bright_yellow") << "SPEED TREND (Last 50 Readings):" << resetColor() << "\n";
+
+    // Create ASCII graph
+    const int graphHeight = 6;
+    const int graphWidth = 50;
+
+    // Find min and max for scaling
+    double minSpeed = *std::min_element(data.speedHistory.begin(), data.speedHistory.end());
+    double maxSpeed = *std::max_element(data.speedHistory.begin(), data.speedHistory.end());
+    if (maxSpeed - minSpeed < 0.1) maxSpeed = minSpeed + 0.1;  // Avoid division by zero
+
+    // Draw graph from top to bottom
+    for (int row = graphHeight - 1; row >= 0; --row) {
+        std::cout << "  ";
+        double threshold = minSpeed + (maxSpeed - minSpeed) * row / (graphHeight - 1);
+
+        for (size_t i = 0; i < data.speedHistory.size() && i < graphWidth; ++i) {
+            if (data.speedHistory[i] >= threshold) {
+                if (data.speedHistory[i] > 1.5) {
+                    std::cout << getColorCode("green") << "█" << resetColor();
+                } else if (data.speedHistory[i] > 0.5) {
+                    std::cout << getColorCode("yellow") << "█" << resetColor();
+                } else {
+                    std::cout << getColorCode("cyan") << "█" << resetColor();
+                }
+            } else {
+                std::cout << " ";
+            }
+        }
+        if (row == graphHeight - 1) {
+            std::cout << "  " << std::fixed << std::setprecision(1) << maxSpeed << " m/s";
+        } else if (row == 0) {
+            std::cout << "  " << std::fixed << std::setprecision(1) << minSpeed << " m/s";
+        }
+        std::cout << "\n";
+    }
+    std::cout << "\n";
+}
+
+void Dashboard::renderCollisionWarning() const {
+    std::cout << getColorCode("bright_yellow") << "COLLISION AVOIDANCE SYSTEM:" << resetColor() << "\n";
+
+    std::string ttcColor;
+    std::string warningLevel;
+
+    if (data.timeToCollision < 2.0 && data.closestObstacle < 5.0) {
+        ttcColor = "red";
+        warningLevel = "⚠ CRITICAL WARNING";
+    } else if (data.timeToCollision < 5.0 && data.closestObstacle < 10.0) {
+        ttcColor = "yellow";
+        warningLevel = "⚡ CAUTION";
+    } else {
+        ttcColor = "green";
+        warningLevel = "✓ SAFE";
+    }
+
+    std::cout << "  Closest Obstacle: " << getColorCode(ttcColor) << std::fixed << std::setprecision(2)
+              << data.closestObstacle << "m" << resetColor() << "\n";
+
+    if (data.closestObstacle < 50.0 && data.currentSpeed > 0.1) {
+        std::cout << "  Time To Collision: " << getColorCode(ttcColor) << std::fixed << std::setprecision(1)
+                  << data.timeToCollision << "s" << resetColor() << "\n";
+        std::cout << "  Status: " << getColorCode(ttcColor) << warningLevel << resetColor() << "\n";
+
+        // Visual warning bar
+        double safetyPercentage = std::min(100.0, (data.closestObstacle / 10.0) * 100.0);
+        std::cout << "  Safety Margin: " << createProgressBar(safetyPercentage, 50, '▓', '░') << "\n";
+    } else {
+        std::cout << "  Status: " << getColorCode("green") << "✓ NO IMMINENT COLLISION" << resetColor() << "\n";
     }
     std::cout << "\n";
 }

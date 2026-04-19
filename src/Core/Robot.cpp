@@ -16,6 +16,7 @@ Robot::Robot()
 	  positionX(0.0), positionY(0.0), fusedPositionX(0.0), fusedPositionY(0.0),
 	  heading(0.0), targetHeading(0.0),
 	  angularVelocity(0.0), currentSpeed(0.0), targetSpeed(0.0),
+	  previousSpeed(0.0), currentAcceleration(0.0),
 	  temperature(25.0), voltage(12.6),
 	  lastUpdateTime(0.0), deltaTime(0.1),
 	  gpsWeight(0.7), imuWeight(0.3),
@@ -310,6 +311,9 @@ void Robot::updatePhysics(double dt) {
 	double prevX = positionX;
 	double prevY = positionY;
 
+	// Store previous speed for acceleration calculation
+	previousSpeed = currentSpeed;
+
 	// Get mode profile for performance limits
 	const auto& profile = RobotSpecs::MODE_PROFILES[static_cast<int>(operatingMode)];
 
@@ -318,6 +322,11 @@ void Robot::updatePhysics(double dt) {
 	double speedDiff = targetSpeed - currentSpeed;
 	double accel = std::clamp(speedDiff * 0.5, -maxAccel, maxAccel);
 	currentSpeed += accel * dt;
+
+	// Calculate actual acceleration
+	if (dt > 0.0) {
+		currentAcceleration = (currentSpeed - previousSpeed) / dt;
+	}
 
 	// Apply mode speed limit
 	double modeMaxSpeed = RobotSpecs::MAX_SPEED * profile.maxSpeedMultiplier;
@@ -365,6 +374,24 @@ double Robot::getDistanceTraveled() const noexcept {
 double Robot::getAverageSpeed() const noexcept {
 	double totalTime = frameCount * deltaTime;
 	return (totalTime > 0.0) ? (totalDistanceTraveled / totalTime) : 0.0;
+}
+
+double Robot::getTimeToCollision() const noexcept {
+	// Calculate time to collision based on current speed and closest obstacle
+	// TTC = distance / velocity (assuming constant velocity)
+	if (currentSpeed < 0.01) {
+		return 999.0;  // Robot is stopped, no collision imminent
+	}
+
+	if (closestObstacleDistance > 50.0) {
+		return 999.0;  // Obstacle too far to be a concern
+	}
+
+	// Calculate TTC with safety buffer (0.5m)
+	double effectiveDistance = std::max(0.0, closestObstacleDistance - 0.5);
+	double ttc = effectiveDistance / currentSpeed;
+
+	return ttc;
 }
 
 void Robot::setOperatingMode(RobotSpecs::OperatingMode mode) {

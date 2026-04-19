@@ -81,6 +81,8 @@ private:
 	double angularVelocity;
 	double currentSpeed;
 	double targetSpeed;
+	double previousSpeed;  // For acceleration calculation
+	double currentAcceleration;  // Current acceleration
 	double temperature;
 	double voltage;
 	double lastUpdateTime;
@@ -141,6 +143,8 @@ public:
 	double getClosestObstacle() const noexcept { return closestObstacleDistance; }
 	double getDistanceTraveled() const noexcept;
 	double getAverageSpeed() const noexcept;
+	double getAcceleration() const noexcept { return currentAcceleration; }
+	double getTimeToCollision() const noexcept;  // Calculate TTC based on speed and obstacle distance
 
 	// PID tuning access
 	PIDController& getSpeedController() { return speedController; }

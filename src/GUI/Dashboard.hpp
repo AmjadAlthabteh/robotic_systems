@@ -26,6 +26,12 @@ private:
         std::string missionStatus;
         std::vector<std::string> sensorReadings;
         std::map<std::string, double> performanceMetrics;
+
+        // New features for robotics
+        std::vector<double> speedHistory;  // Speed history for trend visualization
+        double acceleration;                // Current acceleration (m/s^2)
+        double timeToCollision;            // Estimated time to collision (seconds)
+        double closestObstacle;            // Distance to closest obstacle (meters)
     };
 
     TelemetryData data;
@@ -48,6 +54,11 @@ public:
     void addSensorReading(const std::string& reading);
     void addPerformanceMetric(const std::string& name, double value);
 
+    // New robotics-specific updates
+    void updateAcceleration(double accel);
+    void updateTimeToCollision(double ttc, double obstacleDistance);
+    void addSpeedToHistory(double speed);
+
     void render() const;
     void renderHeader() const;
     void renderBatteryBar() const;
@@ -56,6 +67,9 @@ public:
     void renderTelemetry() const;
     void renderSensorData() const;
     void renderPerformanceMetrics() const;
+    void renderSpeedTrend() const;          // New: Speed history visualization
+    void renderAcceleration() const;        // New: Acceleration metrics
+    void renderCollisionWarning() const;    // New: Time-to-collision warning
     void renderFooter() const;
     void renderInteractiveControls(bool isPaused, bool isInteractive) const;
 
